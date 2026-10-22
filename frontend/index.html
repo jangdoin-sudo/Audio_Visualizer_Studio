@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MR 비주얼라이져 생성기 - MR25 Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            display: ['Orbitron', 'sans-serif'],
+            eng: ['Montserrat', 'sans-serif']
+          },
+          colors: {
+            dark: {
+              900: '#0a0d14',
+              800: '#111726',
+              700: '#1a2238',
+              600: '#232f4c'
+            },
+            neon: {
+              cyan: '#00f0ff',
+              magenta: '#ff007f',
+              purple: '#8b5cf6',
+              amber: '#f59e0b',
+              green: '#10b981'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0d14; }
+    ::-webkit-scrollbar-thumb { background: #232f4c; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4c74; }
+    
+    .glow-neon-cyan {
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    }
+    .glow-neon-purple {
+      box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+    }
+    .text-glow {
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1a2238;
+      border-radius: 4px;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #00f0ff;
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(0, 240, 255, 0.8);
+      transition: transform 0.1s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+
+  </head>
+<body class="bg-dark-900 text-slate-100 font-sans h-screen flex flex-col overflow-hidden select-none">
+  <div id="root" class="h-full flex flex-col overflow-hidden"></div>
+  <script type="module" src="./index.tsx"></script>
+<script type="module" src="/index.js"></script></body>
+</html>
