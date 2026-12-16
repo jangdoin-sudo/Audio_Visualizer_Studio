@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Smartphone, Monitor } from 'lucide-react';
 import { VisualizerLayerData, ResolutionConfig } from '../types';
+import { tx, useLocale } from '../i18n';
 
 interface CanvasStageProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -11,8 +12,6 @@ interface CanvasStageProps {
   onUpdateLayerPosition: (id: string, x: number, y: number) => void;
   onAutoArrangeShorts: () => void;
   onAutoArrangeLandscape: () => void;
-  isRecording: boolean;
-  recordingTimerText: string;
 }
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
@@ -23,10 +22,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onSelectLayer,
   onUpdateLayerPosition,
   onAutoArrangeShorts,
-  onAutoArrangeLandscape,
-  isRecording,
-  recordingTimerText
+  onAutoArrangeLandscape
 }) => {
+  const locale = useLocale();
   const isDraggingRef = useRef<boolean>(false);
   const dragStartRef = useRef<{ mouseX: number; mouseY: number; elemX: number; elemY: number }>({
     mouseX: 0,
@@ -104,7 +102,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             </span>
           </div>
           <span className="text-dark-600">|</span>
-          <span className="text-slate-400 text-[11px]">마우스로 요소를 클릭/드래그하여 자유롭게 이동 및 배치</span>
+          <span className="text-slate-400 text-[11px]">{tx(locale, '마우스로 요소를 클릭/드래그하여 자유롭게 이동 및 배치')}</span>
         </div>
 
         <div className="flex items-center space-x-2">
@@ -113,14 +111,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             className="px-2.5 py-1 rounded bg-dark-700 hover:bg-dark-600 text-[11px] font-medium text-slate-200 flex items-center space-x-1 transition"
           >
             <Smartphone className="w-3.5 h-3.5 text-neon-cyan" />
-            <span>쇼츠 최적화 배치</span>
+            <span>{tx(locale, '쇼츠 최적화 배치')}</span>
           </button>
           <button
             onClick={onAutoArrangeLandscape}
             className="px-2.5 py-1 rounded bg-dark-700 hover:bg-dark-600 text-[11px] font-medium text-slate-200 flex items-center space-x-1 transition"
           >
             <Monitor className="w-3.5 h-3.5 text-neon-purple" />
-            <span>가로형 최적화 배치</span>
+            <span>{tx(locale, '가로형 최적화 배치')}</span>
           </button>
         </div>
       </div>
@@ -147,13 +145,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             className="block w-full h-full bg-black cursor-crosshair"
           />
 
-          {/* Active Recording Overlay Badge */}
-          {isRecording && (
-            <div className="absolute top-3 right-3 bg-red-600/90 text-white font-mono text-xs px-3 py-1 rounded-full flex items-center space-x-2 shadow-lg animate-pulse pointer-events-none">
-              <span className="w-2 h-2 rounded-full bg-white"></span>
-              <span>{recordingTimerText}</span>
-            </div>
-          )}
         </div>
       </div>
     </main>

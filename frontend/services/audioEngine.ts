@@ -16,12 +16,8 @@ export class AudioEngineService {
   private audioStartTime: number = 0;
   private synthTimer: number | null = null;
 
-  public freqData: Uint8Array = new Uint8Array(512);
-  public timeData: Uint8Array = new Uint8Array(512);
-
-  // Recording
-  private mediaRecorder: MediaRecorder | null = null;
-  private recordedChunks: Blob[] = [];
+  public freqData = new Uint8Array(512);
+  public timeData = new Uint8Array(512);
 
   constructor() {
     // AudioContext will be initialized on user gesture
@@ -57,6 +53,129 @@ export class AudioEngineService {
     }
   }
 
+  public async createExportAudioBuffer(): Promise<AudioBuffer> {
+    if (this.audioBuffer) {
+      return this.applyExportVolume(this.audioBuffer);
+    }
+
+    return this.createDemoAudioBuffer();
+  }
+
+  public async createExportAudioBufferFromFile(file: File): Promise<AudioBuffer> {
+    const audioContext = this.initAudioContext();
+    const sourceBuffer = await audioContext.decodeAudioData(await file.arrayBuffer());
+    return this.applyExportVolume(sourceBuffer);
+  }
+
+  private applyExportVolume(source: AudioBuffer): AudioBuffer {
+    const volume = this.gainNode?.gain.value ?? 1;
+    const output = this.initAudioContext().createBuffer(
+      source.numberOfChannels,
+      source.length,
+      source.sampleRate
+    );
+    for (let channel = 0; channel < source.numberOfChannels; channel++) {
+      const sourceData = source.getChannelData(channel);
+      const outputData = output.getChannelData(channel);
+      for (let sample = 0; sample < source.length; sample++) {
+        outputData[sample] = sourceData[sample] * volume;
+      }
+    }
+    return output;
+  }
+
+  private async createDemoAudioBuffer(): Promise<AudioBuffer> {
+    const sampleRate = 44100;
+    const duration = 90;
+    const frameCount = sampleRate * duration;
+    const offlineContext = new OfflineAudioContext(2, frameCount, sampleRate);
+    const masterGain = offlineContext.createGain();
+    masterGain.gain.value = this.gainNode?.gain.value ?? 0.9;
+    masterGain.connect(offlineContext.destination);
+
+    const playTone = (
+      frequency: number,
+      startTime: number,
+      length: number,
+      type: OscillatorType,
+      peak: number,
+      endGain: number,
+      endFrequency?: number
+    ) => {
+      const oscillator = offlineContext.createOscillator();
+      const gain = offlineContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      if (endFrequency !== undefined) {
+        oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + length);
+      }
+      gain.gain.setValueAtTime(peak, startTime);
+      gain.gain.exponentialRampToValueAtTime(endGain, startTime + length);
+      oscillator.connect(gain);
+      gain.connect(masterGain);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + length);
+    };
+
+    const noiseLength = Math.floor(sampleRate * 0.15);
+    const noiseBuffer = offlineContext.createBuffer(1, noiseLength, sampleRate);
+    const noiseData = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noiseData.length; i++) {
+      noiseData[i] = Math.random() * 2 - 1;
+    }
+
+    const chords = [
+      [261.63, 329.63, 392, 493.88],
+      [220, 261.63, 329.63, 392],
+      [174.61, 220, 261.63, 329.63],
+      [196, 246.94, 293.66, 349.23]
+    ];
+    const interval = 60 / 110 / 4;
+
+    for (let step = 0, startTime = 0; startTime < duration; step++, startTime = step * interval) {
+      const beatInBar = step % 16;
+      const chord = chords[Math.floor((step % 64) / 16)];
+
+      if (beatInBar === 0 || beatInBar === 8 || beatInBar === 10) {
+        playTone(140, startTime, 0.25, 'sine', 1, 0.001, 32);
+      }
+      if (beatInBar === 4 || beatInBar === 12) {
+        const noise = offlineContext.createBufferSource();
+        const filter = offlineContext.createBiquadFilter();
+        const gain = offlineContext.createGain();
+        noise.buffer = noiseBuffer;
+        filter.type = 'highpass';
+        filter.frequency.value = 1000;
+        gain.gain.setValueAtTime(0.4, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.15);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        noise.start(startTime);
+      }
+      if (beatInBar % 2 === 0) {
+        playTone(8000, startTime, 0.04, 'square', 0.08, 0.001);
+      }
+      if (beatInBar === 0) {
+        for (const frequency of chord) {
+          const oscillator = offlineContext.createOscillator();
+          const gain = offlineContext.createGain();
+          oscillator.type = 'triangle';
+          oscillator.frequency.setValueAtTime(frequency, startTime);
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(0.09, startTime + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.8);
+          oscillator.connect(gain);
+          gain.connect(masterGain);
+          oscillator.start(startTime);
+          oscillator.stop(startTime + 1.8);
+        }
+      }
+    }
+
+    return offlineContext.startRendering();
+  }
+
   // --- CURRENT TIME GETTER/SETTER WITH WEB AUDIO SYNC ---
   public getCurrentTime(): number {
     if (this.isDemo) {
@@ -83,7 +202,7 @@ export class AudioEngineService {
     }
   }
 
-  public playDemoBeat(onTimeUpdate?: (time: number) => void) {
+  public playDemoBeat(onTimeUpdate?: (time: number) => void, onEndedCallback?: () => void) {
     this.initAudioContext();
     this.isDemo = true;
     this.isPlaying = true;
@@ -109,7 +228,11 @@ export class AudioEngineService {
       if (!this.isPlaying) return;
       this._currentTime += interval;
       if (this._currentTime >= this.duration) {
+        this.stopDemoBeat();
         this._currentTime = 0;
+        onTimeUpdate?.(0);
+        onEndedCallback?.();
+        return;
       }
       if (onTimeUpdate) onTimeUpdate(this._currentTime);
 
@@ -236,7 +359,7 @@ export class AudioEngineService {
 
   public async decodeAudioFile(file: File): Promise<{ buffer: AudioBuffer; duration: number; name: string }> {
     this.initAudioContext();
-    this.stopDemoBeat();
+    this.pauseAudio();
     this.isDemo = false;
 
     const arrayBuffer = await file.arrayBuffer();
@@ -267,26 +390,44 @@ export class AudioEngineService {
       } catch { /* ignore */ }
     }
 
-    this.audioSource = this.audioCtx.createBufferSource();
-    this.audioSource.buffer = this.audioBuffer;
-    this.audioSource.connect(this.gainNode!);
+    const source = this.audioCtx.createBufferSource();
+    this.audioSource = source;
+    source.buffer = this.audioBuffer;
+    source.connect(this.gainNode!);
 
+    if (this._currentTime >= this.duration) {
+      this._currentTime = 0;
+    }
     const startOffset = Math.max(0, Math.min(this._currentTime, this.duration - 0.05));
     this.audioStartTime = this.audioCtx.currentTime - startOffset;
     this.isPlaying = true;
 
-    this.audioSource.onended = () => {
-      if (!this.isDemo && this.isPlaying) {
+    source.onended = () => {
+      if (this.audioSource === source && !this.isDemo && this.isPlaying) {
         const cur = this.getCurrentTime();
         if (cur >= this.duration - 0.2) {
-          this._currentTime = this.duration;
+          this._currentTime = 0;
           this.isPlaying = false;
+          this.audioSource = null;
           if (onEndedCallback) onEndedCallback();
         }
       }
     };
 
-    this.audioSource.start(0, startOffset);
+    source.start(0, startOffset);
+  }
+
+  public stopAudio() {
+    this.stopDemoBeat();
+    this.isPlaying = false;
+    this._currentTime = 0;
+    if (this.audioSource) {
+      this.audioSource.onended = null;
+      try {
+        this.audioSource.stop();
+      } catch { /* ignore */ }
+      this.audioSource = null;
+    }
   }
 
   public pauseAudio() {
@@ -298,6 +439,7 @@ export class AudioEngineService {
         this.audioSource.onended = null;
         this.audioSource.stop();
       } catch { /* ignore */ }
+      this.audioSource = null;
     }
     this.isPlaying = false;
   }
@@ -461,68 +603,6 @@ export class AudioEngineService {
     return list;
   }
 
-  // --- HARDWARE 60FPS RECORDING ---
-  public startRecording(
-    canvas: HTMLCanvasElement,
-    onFinish: (blob: Blob) => void
-  ): boolean {
-    this.initAudioContext();
-    if (!this.isPlaying) {
-      if (this.isDemo) {
-        this.playDemoBeat();
-      } else {
-        this.playLoadedAudio();
-      }
-    }
-
-    const canvasStream = canvas.captureStream(60);
-    if (this.audioStreamDest) {
-      const audioTracks = this.audioStreamDest.stream.getAudioTracks();
-      if (audioTracks.length > 0) {
-        canvasStream.addTrack(audioTracks[0]);
-      }
-    }
-
-    let mimeType = 'video/webm;codecs=vp9,opus';
-    if (!MediaRecorder.isTypeSupported(mimeType)) {
-      mimeType = 'video/webm;codecs=h264';
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = 'video/webm';
-      }
-    }
-
-    try {
-      this.recordedChunks = [];
-      this.mediaRecorder = new MediaRecorder(canvasStream, {
-        mimeType: mimeType,
-        videoBitsPerSecond: 12000000, // 12 Mbps
-        audioBitsPerSecond: 320000   // 320 kbps high fidelity
-      });
-
-      this.mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) {
-          this.recordedChunks.push(e.data);
-        }
-      };
-
-      this.mediaRecorder.onstop = () => {
-        const blob = new Blob(this.recordedChunks, { type: 'video/webm' });
-        onFinish(blob);
-      };
-
-      this.mediaRecorder.start(500);
-      return true;
-    } catch (err) {
-      console.error('Failed to start recording:', err);
-      return false;
-    }
-  }
-
-  public stopRecording() {
-    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.mediaRecorder.stop();
-    }
-  }
 }
 
 export const formatTimeDisplay = (sec: number): string => {

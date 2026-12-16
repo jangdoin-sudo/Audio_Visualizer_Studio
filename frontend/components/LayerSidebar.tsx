@@ -1,6 +1,7 @@
 import React from 'react';
 import { Layers, Eye, EyeOff, ChevronUp, ChevronDown, RotateCcw } from 'lucide-react';
 import { VisualizerLayerData } from '../types';
+import { tx, useLocale } from '../i18n';
 
 interface LayerSidebarProps {
   layers: VisualizerLayerData[];
@@ -21,6 +22,7 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
   onSendBackward,
   onResetLayout
 }) => {
+  const locale = useLocale();
   // Sort descending by Z index for top-to-bottom list
   const sortedLayers = [...layers].sort((a, b) => b.z - a.z);
 
@@ -29,15 +31,15 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
       <div className="p-3 border-b border-dark-700 flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center space-x-1.5">
           <Layers className="w-4 h-4 text-neon-purple" />
-          <span>레이어 오브젝트 (OOP)</span>
+          <span>{tx(locale, '레이어 오브젝트 (OOP)')}</span>
         </span>
         <button
           onClick={onResetLayout}
           className="text-[11px] text-slate-400 hover:text-neon-cyan px-2 py-0.5 rounded hover:bg-dark-700 transition flex items-center space-x-1"
-          title="기본 배치로 리셋"
+          title={tx(locale, '기본 배치로 리셋')}
         >
           <RotateCcw className="w-3 h-3" />
-          <span>초기화</span>
+          <span>{tx(locale, '초기화')}</span>
         </button>
       </div>
 
@@ -57,7 +59,7 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
             >
               <div className="flex items-center space-x-2 truncate">
                 <span className={`w-2 h-2 rounded-full ${layer.visible ? 'bg-neon-cyan' : 'bg-slate-600'}`}></span>
-                <span className="truncate">{layer.name}</span>
+                <span className="truncate">{tx(locale, layer.name)}</span>
               </div>
               <div className="flex items-center space-x-1 shrink-0">
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-dark-800 text-slate-400">
@@ -70,7 +72,7 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
                     onToggleVisibility(layer.id);
                   }}
                   className="p-1 hover:text-neon-cyan text-slate-400 transition"
-                  title="가시성 토글"
+                  title={tx(locale, '가시성 토글')}
                 >
                   {layer.visible ? (
                     <Eye className="w-3.5 h-3.5" />
@@ -90,20 +92,20 @@ export const LayerSidebar: React.FC<LayerSidebarProps> = ({
           <button
             onClick={onBringForward}
             className="p-1.5 rounded hover:bg-dark-700 text-slate-400 hover:text-white transition"
-            title="위로 올리기 (Z+1)"
+            title={tx(locale, '위로 올리기 (Z+1)')}
           >
             <ChevronUp className="w-4 h-4" />
           </button>
           <button
             onClick={onSendBackward}
             className="p-1.5 rounded hover:bg-dark-700 text-slate-400 hover:text-white transition"
-            title="아래로 내리기 (Z-1)"
+            title={tx(locale, '아래로 내리기 (Z-1)')}
           >
             <ChevronDown className="w-4 h-4" />
           </button>
         </div>
         <div className="text-[11px] text-slate-400">
-          Z좌표 깊이 기준 렌더링
+          {tx(locale, 'Z좌표 깊이 기준 렌더링')}
         </div>
       </div>
     </aside>
