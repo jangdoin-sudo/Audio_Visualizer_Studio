@@ -28,3 +28,9 @@ npm run dev
 3. **내보내기 (MP4)**로 한 곡을 렌더링하거나 **연속작업**으로 여러 곡을 추가해 순차 내보냅니다.
 
 MP4 내보내기에는 WebCodecs와 파일 저장 API를 지원하는 최신 데스크톱 Chrome 또는 Edge가 필요합니다. 렌더링이 끝날 때까지 브라우저 탭을 열어 두세요.
+
+## GitHub Pages 배포
+
+`main` 브랜치에 푸시하면 GitHub Actions가 프런트엔드를 빌드하고 Pages에 배포합니다. 저장소 설정의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정하세요. 배포 주소는 `https://jangdoin-sudo.github.io/Audio_Visualizer_Studio/`입니다.
+
+GitHub Pages는 정적 호스팅이므로 Vertex AI 요청을 처리하는 Node.js 백엔드는 포함되지 않습니다. 오디오 시각화와 MP4 내보내기는 페이지에서 사용할 수 있지만, Vertex AI 프록시 기능을 사용하려면 백엔드를 별도로 배포해야 합니다.
